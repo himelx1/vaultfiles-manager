@@ -39,12 +39,19 @@ jobs:
       - name: Generate native Android project (Expo Prebuild)
         run: npx expo prebuild --platform android --non-interactive --no-install
 
+      - name: Set Kotlin version to 1.9.25 for Compose compatibility
+        run: |
+          echo "" >> android/gradle.properties
+          echo "android.kotlinVersion=1.9.25" >> android/gradle.properties
+          echo "kotlinVersion=1.9.25" >> android/gradle.properties
+          sed -i 's/1\.9\.24/1.9.25/g' android/build.gradle || true
+
       - name: Ensure Gradle wrapper is executable
         run: chmod +x android/gradlew
 
       - name: Compile Release APK (installable without secret keystore)
         working-directory: android
-        run: ./gradlew assembleRelease --no-daemon --stacktrace
+        run: ./gradlew assembleRelease -PkotlinVersion=1.9.25 --no-daemon --stacktrace
 
       - name: Locate built APK
         id: find_apk
