@@ -55,6 +55,13 @@ jobs:
           }
           GRADLE
 
+      - name: Verify native StorageBridge injection
+        run: |
+          grep -q "StorageBridgePackage()" android/app/src/main/java/com/vaultfiles/manager/MainApplication.kt
+          grep -q "MANAGE_EXTERNAL_STORAGE" android/app/src/main/AndroidManifest.xml
+          test -f android/app/src/main/java/com/vaultfiles/manager/StorageBridgeModule.kt
+          echo "StorageBridge verified OK"
+
       - name: Ensure Gradle wrapper is executable
         run: chmod +x android/gradlew
 

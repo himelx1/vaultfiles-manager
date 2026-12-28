@@ -70,7 +70,7 @@ const AppShell: React.FC = () => {
     return (
       <View style={styles.permissionWrap}>
         <View style={styles.permIcon}>
-          <MaterialCommunityIcons name="folder-lock-open-outline" size={44} color={COLORS.accentLight} />
+          <MaterialCommunityIcons name="folder-lock-open" size={44} color={COLORS.accentLight} />
         </View>
         <Text style={styles.permTitle}>All Files Access Needed</Text>
         <Text style={styles.permDesc}>
