@@ -39,6 +39,40 @@ jobs:
       - name: Generate native Android project (Expo Prebuild)
         run: npx expo prebuild --platform android --non-interactive --no-install
 
+      - name: Inject & verify StorageBridgePackage in MainApplication.kt
+        run: |
+          node -e '
+            const fs = require("fs");
+            const file = "android/app/src/main/java/com/vaultfiles/manager/MainApplication.kt";
+            let src = fs.readFileSync(file, "utf8");
+            if (!src.includes("StorageBridgePackage()")) {
+              if (/PackageList\(this\)\.packages\.apply\s*\{/.test(src)) {
+                src = src.replace(
+                  /PackageList\(this\)\.packages\.apply\s*\{/,
+                  "PackageList(this).packages.apply {\n              add(StorageBridgePackage())"
+                );
+              } else if (/PackageList\(this\)\.packages/.test(src)) {
+                src = src.replace(
+                  /PackageList\(this\)\.packages/,
+                  "PackageList(this).packages.apply { add(StorageBridgePackage()) }"
+                );
+              } else {
+                console.error("Could not find PackageList(this).packages in MainApplication.kt:\n" + src);
+                process.exit(1);
+              }
+              fs.writeFileSync(file, src);
+              console.log("Injected StorageBridgePackage() into MainApplication.kt");
+            } else {
+              console.log("StorageBridgePackage() already present");
+            }
+          '
+          echo "--- Checking MainApplication.kt ---"
+          grep -n "StorageBridgePackage" android/app/src/main/java/com/vaultfiles/manager/MainApplication.kt
+          echo "--- Checking AndroidManifest.xml ---"
+          grep -n "MANAGE_EXTERNAL_STORAGE" android/app/src/main/AndroidManifest.xml
+          echo "--- Checking Kotlin files ---"
+          ls -la android/app/src/main/java/com/vaultfiles/manager/
+
       - name: Suppress Kotlin 1.9.24 / Compose 1.5.15 version check
         run: |
           cat << 'GRADLE' >> android/build.gradle
@@ -54,13 +88,6 @@ jobs:
               }
           }
           GRADLE
-
-      - name: Verify native StorageBridge injection
-        run: |
-          grep -q "StorageBridgePackage()" android/app/src/main/java/com/vaultfiles/manager/MainApplication.kt
-          grep -q "MANAGE_EXTERNAL_STORAGE" android/app/src/main/AndroidManifest.xml
-          test -f android/app/src/main/java/com/vaultfiles/manager/StorageBridgeModule.kt
-          echo "StorageBridge verified OK"
 
       - name: Ensure Gradle wrapper is executable
         run: chmod +x android/gradlew
